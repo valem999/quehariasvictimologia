@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¿Qué harías? — Simulador de decisiones en internet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{
+  --brand:#6a4cf5; --brand-d:#5137e0; --brand-l:#efecff;
+  --ink:#14161f; --muted:#6b7183; --line:#e7e9f0; --bg:#f4f5f9; --surface:#fff;
+  --good:#14a46c; --mid:#e09b00; --bad:#e5484d;
+  --D:clamp(105px,20vh,195px);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--ink);
+  background:radial-gradient(ellipse at 50% 0%,#2a2650 0%,#17162d 65%)}
+button{font-family:inherit}
+
+/* ================= HABITACIÓN ================= */
+.room{height:100vh;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:clamp(6px,1.4vh,14px)}
+.monitor{flex:1 1 auto;min-height:0;max-height:800px;width:min(1060px,97vw);display:flex;flex-direction:column;
+  background:#101016;border-radius:16px;padding:9px 9px 18px;position:relative;z-index:2;
+  box-shadow:0 26px 50px rgba(0,0,0,.45),inset 0 0 0 1.5px #2a2a36}
+.monitor::after{content:"";position:absolute;bottom:6px;left:50%;width:6px;height:6px;border-radius:50%;background:#3df08a;transform:translateX(-50%);box-shadow:0 0 6px #3df08a}
+.screen{flex:1;min-height:0;border-radius:7px;overflow:hidden;display:flex;flex-direction:column;background:var(--bg)}
+.stand{flex-shrink:0;width:110px;height:clamp(10px,2.2vh,24px);background:linear-gradient(#24242e,#121218);clip-path:polygon(25% 0,75% 0,100% 100%,0 100%);z-index:1}
+.desk{flex-shrink:0;position:relative;width:100%;height:var(--D);margin-top:-4px;background:linear-gradient(#6b4a32,#553925);
+  border-radius:22px 22px 0 0;box-shadow:inset 0 5px 0 rgba(255,255,255,.08);overflow:hidden}
+.keyboard{position:absolute;left:50%;top:calc(var(--D)*.1);transform:translateX(-50%) perspective(500px) rotateX(28deg);
+  width:min(calc(var(--D)*2.8),92vw);background:#2a2a33;border-radius:10px;padding:calc(var(--D)*.04);display:grid;gap:calc(var(--D)*.022);box-shadow:0 10px 0 #1b1b22}
+.krow{display:flex;gap:calc(var(--D)*.022)}
+.key{flex:1;height:calc(var(--D)*.1);background:#e9e9f1;border-radius:4px;box-shadow:0 3px 0 #a9a9b8;font:calc(var(--D)*.06) 'VT323',monospace;color:#555;
+  display:flex;align-items:center;justify-content:center;transition:.08s}
+.key.w2{flex:2}.key.w6{flex:7}
+.key.on{background:#b3a6ff;transform:translateY(2px);box-shadow:0 1px 0 #7d6fd0}
+.arm{position:absolute;width:var(--D);height:calc(var(--D)*1.3);bottom:calc(var(--D)*-.5);z-index:3;transition:transform .12s ease-out;pointer-events:none}
+.arm.left{left:calc(50% - min(var(--D)*1.3,46vw));transform-origin:30% 100%;transform:rotate(18deg)}
+.arm.right{right:calc(50% - min(var(--D)*1.3,46vw));transform-origin:70% 100%;transform:scaleX(-1) rotate(18deg)}
+.arm.left.tap{transform:rotate(18deg) translateY(6px)}
+.arm.right.tap{transform:scaleX(-1) rotate(18deg) translateY(6px)}
+
+/* ================= NAVEGADOR ================= */
+.browser{height:30px;flex-shrink:0;display:flex;align-items:center;gap:10px;padding:0 10px;background:#e8e9f0;border-bottom:1px solid #d8dae4;font-size:12px;color:#5d6273}
+.browser .dots{display:flex;gap:6px}.browser .dots i{width:10px;height:10px;border-radius:50%;display:block}
+.browser .dots i:nth-child(1){background:#ff5f57}.browser .dots i:nth-child(2){background:#febc2e}.browser .dots i:nth-child(3){background:#28c840}
+.browser .url{flex:1;max-width:440px;margin:0 auto;background:#fff;border-radius:7px;padding:3px 12px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.browser .url b{color:var(--ink);font-weight:600}
+.browser .clk{font-weight:600;min-width:38px;text-align:right}
+
+/* ================= APP ================= */
+.app{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg);position:relative}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px;flex-shrink:0;letter-spacing:-.3px}
+.btn{border:0;border-radius:12px;padding:10px 18px;font-weight:700;font-size:14px;cursor:pointer;background:var(--brand);color:#fff;transition:.12s;white-space:nowrap}
+.btn:hover{background:var(--brand-d)}
+.btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.sec:hover{background:var(--bg)}
+.btn.ghost{background:transparent;color:var(--muted)}
+.btn.ghost:hover{color:var(--ink);background:var(--bg)}
+.sp{flex:1}
+svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* nav */
+.nav{height:54px;flex-shrink:0;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 16px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:19px;letter-spacing:-.6px}
+.logo .lg{width:30px;height:30px;border-radius:9px;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:17px}
+.search{flex:0 1 250px;margin-left:12px;display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:20px;padding:7px 14px;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden}
+.search svg.i{width:16px;height:16px}
+.navbtn{position:relative;width:38px;height:38px;border-radius:11px;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;color:var(--muted)}
+.navbtn:hover{background:var(--bg);color:var(--ink)}
+.navbtn.on{color:var(--brand);background:var(--brand-l)}
+.navbtn .cnt{position:absolute;top:3px;right:3px;min-width:16px;height:16px;border-radius:8px;background:#ff3b5c;color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center;padding:0 4px}
+.navbtn .cnt:empty{display:none}
+.shieldpill{display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:20px;padding:6px 12px 6px 9px;font-size:12.5px;font-weight:700;margin-left:4px}
+.shieldpill svg.i{width:16px;height:16px;color:var(--good)}
+.bar{width:64px;height:6px;background:#dfe1ea;border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--good);border-radius:4px;transition:width .6s}
+.me{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13.5px;margin-left:6px}
+.me .av{width:32px;height:32px;font-size:12px}
+
+/* layout */
+.body{flex:1;min-height:0;display:flex}
+.side{width:290px;flex-shrink:0;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.sidehead{padding:12px 16px 6px;display:flex;justify-content:space-between;align-items:baseline}
+.sidehead b{font-size:17px;letter-spacing:-.3px}
+.sidehead span{font-size:12.5px;color:var(--muted);font-weight:600}
+.mini{display:none;padding:2px 16px 10px;color:var(--muted);font-size:13px}
+.list{flex:1;overflow:auto;padding:0 8px 8px;scrollbar-width:thin}
+.item{width:100%;display:flex;align-items:center;gap:11px;padding:5px 8px;border:0;background:none;border-radius:12px;cursor:pointer;text-align:left;color:inherit}
+.item:hover{background:var(--bg)}
+.item.on{background:var(--brand-l)}
+.ring{padding:2px;border-radius:50%;border:2px solid var(--brand);display:inline-flex;flex-shrink:0}
+.ring.seen{border-color:var(--line)}
+.ring .av{width:32px;height:32px;font-size:12px}
+.app.short .item .pv{display:none}.app.short .ring .av{width:28px;height:28px;font-size:11px}
+.txt{flex:1;min-width:0;display:flex;flex-direction:column}
+.txt .nm{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.txt .pv{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item.new .nm{font-weight:800}.item.new .pv{color:var(--ink);font-weight:600}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--brand);flex-shrink:0}
+.res{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:800;flex-shrink:0}
+.res.good{background:var(--good)}.res.mid{background:var(--mid)}.res.bad{background:var(--bad)}
+.main{flex:1;min-width:0;min-height:0;position:relative;display:flex;flex-direction:column}
+
+/* home */
+.home{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;padding:16px clamp(18px,3vw,36px)}
+.home-in{margin:auto 0;display:flex;flex-direction:column;gap:clamp(12px,2.2vh,20px)}
+.kicker{font-size:12px;font-weight:800;color:var(--brand);text-transform:uppercase;letter-spacing:.09em}
+.home h1{font-size:clamp(28px,4vw,42px);margin:4px 0 0;letter-spacing:-1.2px;line-height:1.05}
+.lead{margin:8px 0 0;color:var(--muted);font-size:14.5px;line-height:1.5;max-width:540px}
+.stories{display:flex;gap:12px;flex-wrap:wrap}
+.story{border:0;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;width:70px;padding:0;color:inherit;position:relative}
+.story .ring{padding:3px;border-width:2.5px}
+.story .av{width:50px;height:50px;font-size:15px}
+.story .l{font-size:11.5px;font-weight:600;text-align:center;line-height:1.2;max-width:72px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.story .res{position:absolute;top:38px;right:6px;width:20px;height:20px;border:2px solid var(--bg);font-size:10px}
+.story:hover .ring{transform:scale(1.05)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.step{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:12.5px;color:var(--muted);line-height:1.35;display:flex;gap:10px;align-items:flex-start}
+.step b{display:block;font-size:13.5px;color:var(--ink);margin-bottom:1px}
+.step .n{flex-shrink:0;width:24px;height:24px;border-radius:7px;background:var(--brand-l);color:var(--brand);font-weight:800;display:grid;place-items:center;font-size:12.5px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+/* chat */
+.chathead{height:62px;flex-shrink:0;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:11px;padding:0 14px}
+.chathead .av{width:40px;height:40px}
+.who{min-width:0}
+.who b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who small{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap}
+.who small.typing{color:var(--brand);font-weight:700}
+.chip{font-size:11.5px;font-weight:700;padding:5px 11px;border-radius:20px;background:var(--brand-l);color:var(--brand);white-space:nowrap}
+.iconbtn{width:34px;height:34px;flex-shrink:0;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer;display:grid;place-items:center;color:var(--muted)}
+.iconbtn:hover{color:var(--ink);background:var(--bg)}
+.iconbtn svg.i{width:17px;height:17px}
+.iconbtn.back{display:none}
+.thread{flex:1;min-height:0;overflow:auto;padding:14px 18px;display:flex;flex-direction:column;gap:6px;scrollbar-width:thin}
+.msg{max-width:min(72%,470px);padding:9px 13px;border-radius:18px;font-size:14.5px;line-height:1.42;animation:pop .22s ease-out;overflow-wrap:anywhere}
+.msg .who2{display:block;font-size:11.5px;font-weight:800;margin-bottom:1px}
+.msg.them{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:6px}
+.msg.them .who2{color:var(--brand)}
+.msg.choice{align-self:flex-end;background:var(--brand);color:#fff;border-bottom-right-radius:6px;margin-top:4px}
+.msg.choice .who2{color:#d9d2ff}
+.msg.sys{align-self:center;max-width:90%;font-size:12px;color:var(--muted);font-weight:600;background:#e9eaf2;border-radius:20px;padding:5px 12px;text-align:center}
+.msg.card{align-self:center;background:#fff;border:1px solid var(--line);border-radius:16px;width:min(92%,400px);max-width:none;padding:12px 14px;font-size:14px}
+.card h4{margin:0 0 6px;font-size:14.5px}
+.card ul{margin:4px 0 0;padding-left:18px}.card li{margin:2px 0}
+.post{border-radius:10px;padding:16px 12px;color:#fff;font-weight:700;text-align:center;margin-bottom:8px;font-size:13.5px}
+.typer{align-self:flex-start;background:#fff;border:1px solid var(--line);border-radius:18px;border-bottom-left-radius:6px;padding:11px 14px;display:flex;gap:4px}
+.typer span{width:7px;height:7px;border-radius:50%;background:#a3a8bf;animation:blink 1s infinite}
+.typer span:nth-child(2){animation-delay:.15s}.typer span:nth-child(3){animation-delay:.3s}
+@keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+
+.decide{flex-shrink:0;background:#fff;border-top:1px solid var(--line);padding:11px 16px 13px;animation:pop .25s}
+.decide .q{font-size:14px;font-weight:700;margin-bottom:9px;display:flex;gap:9px;align-items:center}
+.decide .q .tag{background:var(--ink);color:#fff;font-size:11px;padding:3px 9px;border-radius:20px;font-weight:800;letter-spacing:.02em;white-space:nowrap}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:8px}
+.opt{display:flex;gap:9px;align-items:flex-start;text-align:left;background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:9px 11px;font-size:13.5px;font-weight:600;line-height:1.35;cursor:pointer;color:var(--ink);transition:.12s}
+.opt:hover{border-color:var(--brand);background:#f6f4ff}
+.opt .k{flex-shrink:0;width:21px;height:21px;border-radius:7px;background:#fff;border:1.5px solid var(--line);font-size:11.5px;font-weight:800;display:grid;place-items:center;color:var(--muted)}
+.opt:hover .k{border-color:var(--brand);color:var(--brand)}
+
+/* resultado de un escenario */
+.overlay{position:absolute;inset:0;background:rgba(20,22,31,.42);display:flex;align-items:center;justify-content:center;padding:14px;animation:fade .2s;z-index:5}
+.ocard{background:#fff;border-radius:20px;width:min(540px,100%);max-height:100%;overflow:auto;padding:16px 20px;box-shadow:0 20px 50px rgba(0,0,0,.25);border-top:6px solid;animation:pop .3s}
+.ocard.good{border-color:var(--good)}.ocard.mid{border-color:var(--mid)}.ocard.bad{border-color:var(--bad)}
+.badge{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:11.5px;padding:4px 10px;border-radius:20px;letter-spacing:.04em}
+.good .badge{background:#e1f5ec;color:var(--good)}.mid .badge{background:#fdf1d6;color:#a87400}.bad .badge{background:#fde4e4;color:var(--bad)}
+.ocard h3{margin:8px 0 6px;font-size:21px;letter-spacing:-.4px}
+.ocard p{margin:0 0 12px;line-height:1.5;font-size:14.5px;color:#3a3f52}
+.moral{background:var(--brand-l);border-radius:14px;padding:11px 14px;font-weight:600;font-size:14.5px;line-height:1.45}
+.moral b{display:block;color:var(--brand);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:3px}
+.ocard .actions{margin-top:14px}
+
+/* escudo final */
+.results{flex:1;min-height:0;display:grid;grid-template-columns:minmax(230px,280px) 1fr;gap:14px;padding:16px 18px}
+.rleft{display:flex;flex-direction:column;gap:12px;min-height:0}
+.scorecard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 16px}
+.scorecard small{color:var(--muted);font-weight:600;font-size:12.5px}
+.big{font-size:38px;font-weight:800;color:var(--brand);letter-spacing:-1.5px;line-height:1.1}
+.scorecard .lvl{font-weight:800;font-size:15px}
+.scorecard .bar{width:100%;height:8px;margin:8px 0 5px}
+.helpbox{background:var(--ink);color:#fff;border-radius:16px;padding:13px 15px;font-size:12.5px;line-height:1.45}
+.helpbox h4{margin:0 0 6px;font-size:14px}
+.helpbox ul{margin:0;padding-left:16px}
+.helpbox li{margin:2px 0}
+.helpbox .note{opacity:.75;margin-top:6px}
+.rlist{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;overflow:auto;min-height:0;scrollbar-width:thin;display:flex;flex-direction:column;gap:10px}
+.rlist .rtop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rlist .rtop .btn{padding:7px 12px;font-size:13px}
+.rtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:7px}
+.rtile{display:flex;align-items:center;gap:9px;padding:6px 8px;border:1.5px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;text-align:left;color:inherit;min-width:0}
+.rtile:hover{border-color:#cfc8ff}.rtile.on{border-color:var(--brand);background:#f6f4ff}
+.rtile .av{width:28px;height:28px;font-size:10.5px}
+.rtile .tt{flex:1;min-width:0;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rtile .res{width:18px;height:18px;font-size:10px}
+.rtile .res.none{background:#d5d8e2}
+.rdetail{background:var(--bg);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.45}
+.rdetail .t{font-weight:800;margin-bottom:4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rdetail .m{color:#3a3f52;font-weight:600}
+.rdetail .btn{margin-top:8px;padding:8px 14px;font-size:13px}
+.rhead{font-weight:800;font-size:15px}
+.ritem{display:flex;gap:10px;padding:7px 10px;align-items:flex-start;border-radius:10px}
+.ritem .av{width:32px;height:32px;font-size:11px}
+.ritem .t{font-weight:700;font-size:13.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ritem .m{font-size:12.5px;color:var(--muted);line-height:1.4;margin-top:1px}
+.ritem.none{opacity:.5}
+.lab{font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:20px;letter-spacing:.03em}
+.lab.good{background:#e1f5ec;color:var(--good)}.lab.mid{background:#fdf1d6;color:#a87400}.lab.bad{background:#fde4e4;color:var(--bad)}
+
+/* login */
+.login{flex:1;min-height:0;display:grid;grid-template-columns:1.1fr 1fr}
+.lbrand{background:var(--brand);color:#fff;padding:clamp(18px,4vh,40px) clamp(20px,4vw,44px);display:flex;flex-direction:column;justify-content:center;gap:12px;overflow:hidden}
+.lbrand .logo .lg{background:#fff;color:var(--brand)}
+.lbrand h1{font-size:clamp(32px,4.6vw,50px);margin:6px 0 0;letter-spacing:-1.5px;line-height:1}
+.lbrand p{margin:0;font-size:15px;line-height:1.5;opacity:.92;max-width:400px}
+.teaser{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.tb{background:#fff;color:var(--ink);border-radius:16px;border-bottom-left-radius:5px;padding:8px 13px;font-size:13px;font-weight:600;width:max-content;max-width:90%;box-shadow:0 6px 16px rgba(0,0,0,.12)}
+.tb:nth-child(2){margin-left:28px}.tb:nth-child(3){margin-left:10px}
+.tb small{display:block;color:var(--brand);font-weight:800;font-size:10.5px}
+.lform{background:#fff;display:flex;flex-direction:column;justify-content:center;padding:clamp(18px,4vh,40px) clamp(20px,4vw,44px);gap:10px;overflow:auto}
+.lform h2{margin:0 0 4px;font-size:24px;letter-spacing:-.6px}
+.lform label{font-weight:700;font-size:13px}
+.lform input{width:100%;padding:11px 13px;border-radius:12px;border:1.5px solid var(--line);font:inherit;font-size:15px;outline:none;background:var(--bg)}
+.lform input:focus{border-color:var(--brand);background:#fff}
+.colors{display:flex;gap:9px}
+.cdot{width:28px;height:28px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--line);cursor:pointer;padding:0}
+.cdot.on{box-shadow:0 0 0 2.5px var(--ink)}
+.tip{background:var(--bg);border-radius:12px;padding:10px 12px;font-size:12.5px;color:var(--muted);line-height:1.45}
+.lform .btn{margin-top:4px;padding:12px}
+
+/* ===== pantalla angosta (celular / ventana chica) ===== */
+.app.narrow .search,.app.narrow .me .nm,.app.narrow .chip,.app.narrow .navbtn[data-nav="home"]{display:none}
+.app.narrow .nav{padding:0 10px;gap:6px}
+.app.narrow .shieldpill .bar{width:40px}
+.app.narrow[data-view="home"] .main{display:none}
+.app.narrow[data-view="home"] .side{width:100%;border:0}
+.app.narrow[data-view="home"] .mini{display:block}
+.app.narrow:not([data-view="home"]) .side{display:none}
+.app.narrow .iconbtn.back{display:grid}
+.app.narrow .results{grid-template-columns:1fr;overflow:auto}
+.app.narrow .rlist{overflow:visible}
+.app.narrow .login{grid-template-columns:1fr}
+.app.narrow .lbrand{display:none}
+.app.narrow .msg{max-width:85%}
+/* ===== pantalla baja ===== */
+.app.short .steps{display:none}
+.app.short .home-in{gap:12px}
+.app.short .item{padding:3px 8px}
+.app.short .sidehead{padding:9px 16px 4px}
+.app.short .ocard{padding:14px 18px}
+.app.short .ocard h3{font-size:18px;margin:6px 0 4px}
+.app.short .ocard p{font-size:13.5px;margin-bottom:9px}
+.app.short .moral{font-size:13.5px;padding:9px 12px}
+.app.short .ocard .actions{margin-top:10px}
+.app.short .results{padding:8px 14px;gap:12px}
+.app.short .rleft{gap:8px}
+.app.short .big{font-size:30px}
+.app.short .helpbox{font-size:12px;padding:10px 13px}
+.app.short .rlist{padding:10px;gap:8px}
+.app.short .rtile{padding:4px 8px}
+.app.short .rdetail{padding:9px 12px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="room">
+  <div class="monitor">
+    <div class="screen" id="screen">
+      <div class="browser">
+        <span class="dots"><i></i><i></i><i></i></span>
+        <span class="url" id="url">🔒 <b>conecta.social</b>/entrar</span>
+        <span class="clk" id="clock">16:00</span>
+      </div>
+      <div class="app" id="app"></div>
+    </div>
+  </div>
+  <div class="stand"></div>
+  <div class="desk">
+    <div class="keyboard" id="kb"></div>
+    <svg class="arm left" id="armL" viewBox="0 0 230 300" aria-hidden="true">
+      <defs>
+        <linearGradient id="sl" x1="0" x2="1"><stop offset="0" stop-color="#3a2f9e"/><stop offset="1" stop-color="#5a46d6"/></linearGradient>
+        <linearGradient id="sk" x1="0" x2="1"><stop offset="0" stop-color="#b07650"/><stop offset="1" stop-color="#c98b62"/></linearGradient>
+      </defs>
+      <g id="armShape">
+        <path d="M40 300 L70 120 Q78 98 104 100 L150 104 Q168 108 166 128 L132 300 Z" fill="url(#sl)"/>
+        <path d="M70 128 Q110 118 162 130" stroke="rgba(255,255,255,.25)" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <path d="M82 104 L92 58 Q96 44 112 44 L140 46 Q154 48 152 64 L146 108 Z" fill="url(#sk)"/>
+        <ellipse cx="122" cy="46" rx="38" ry="26" fill="url(#sk)"/>
+        <rect x="86" y="6" width="13" height="40" rx="6.5" fill="#c98b62"/>
+        <rect x="103" y="0" width="13" height="44" rx="6.5" fill="#c98b62"/>
+        <rect x="120" y="2" width="13" height="42" rx="6.5" fill="#c98b62"/>
+        <rect x="137" y="10" width="12" height="36" rx="6" fill="#c98b62"/>
+        <path d="M156 56 Q176 44 180 30 Q182 22 174 22 Q164 26 150 44 Z" fill="#b07650"/>
+        <g fill="rgba(255,255,255,.35)"><rect x="89" y="8" width="7" height="6" rx="3"/><rect x="106" y="2" width="7" height="6" rx="3"/><rect x="123" y="4" width="7" height="6" rx="3"/><rect x="140" y="12" width="6" height="5" rx="3"/></g>
+      </g>
+    </svg>
+    <svg class="arm right" id="armR" viewBox="0 0 230 300" aria-hidden="true"><use href="#armShape"/></svg>
+  </div>
+</div>
+
+<script>
+/* =================== ESCENARIOS =================== */
+const SC = [
+{
+  id:'s1', from:'dani.skater12', ini:'DS', av:'#e0457b', src:'Mensaje directo · te empezó a seguir', short:'Nuevo seguidor', theme:'Grooming · perfiles falsos',
+  start:'a',
+  nodes:{
+    a:{msgs:[
+        {s:'sys',t:'dani.skater12 empezó a seguirte'},
+        {s:'them',n:'dani.skater12',t:'holaaa 👋 vi tus videos bailando, ¡qué talento! 😍'},
+        {s:'them',n:'dani.skater12',t:'yo también tengo 12. ¿de qué cole sos?'}],
+      q:'Alguien que no conoces te escribe muy amable.',
+      opts:[
+        {t:'Le respondo y le digo el nombre de mi colegio. Parece buena onda.',go:'b'},
+        {t:'No respondo todavía y reviso bien su perfil.',go:'c'},
+        {t:'No le respondo, lo bloqueo y le cuento a un adulto de confianza.',go:'g1'}]},
+    b:{msgs:[
+        {s:'them',n:'dani.skater12',t:'jaja yo voy a uno del otro lado de la ciudad'},
+        {s:'them',n:'dani.skater12',t:'oye, mejor hablemos por otra app, aquí nos ve todo el mundo'},
+        {s:'them',n:'dani.skater12',t:'y no le digas a tus papás, ellos no entenderían nuestra amistad 🤫'}],
+      q:'Ahora te pide cambiar de app y guardar un secreto.',
+      opts:[
+        {t:'Acepto. Me cae bien y nadie tiene por qué saberlo.',go:'x1'},
+        {t:'Le digo que no me cambio de app, pero sigo hablando aquí.',go:'m1'},
+        {t:'Algo no me cuadra: dejo de responder y se lo enseño a alguien de confianza.',go:'g2'}]},
+    c:{msgs:[
+        {s:'card',h:'<h4>Perfil de dani.skater12</h4><ul><li>Cuenta creada hace <b>3 días</b></li><li>Solo 2 fotos, ambas sacadas de internet</li><li>Sigue a <b>900 cuentas</b>, casi todas de niños y niñas</li><li>Nadie de tus contactos lo conoce</li></ul>'}],
+      q:'Esto es lo que encontraste en su perfil.',
+      opts:[
+        {t:'Igual le respondo, capaz es nuevo en la app.',go:'b'},
+        {t:'Lo bloqueo, reporto la cuenta y le aviso a un adulto.',go:'g1'}]},
+    g1:{end:'good',h:'¡Escudo activado!',t:'Bloqueaste y avisaste a tiempo. Tu mamá revisó la cuenta contigo y la reportaron. Días después, la red social la eliminó por contactar a muchos menores.',m:'No todas las personas son quienes dicen ser. Si un desconocido te llena de halagos y quiere saber dónde estás, es una señal de alerta.'},
+    g2:{end:'good',h:'Te diste cuenta a tiempo',t:'Le mostraste los mensajes a tu tía. Ella te explicó que pedir secretos y llevarte a otra app son trucos para que nadie pueda protegerte. Guardaron capturas y reportaron la cuenta.',m:'Un amigo de verdad nunca te pide que escondas la amistad de tu familia. Los secretos con desconocidos no son amistad: son una alarma.'},
+    m1:{end:'mid',h:'A medias',t:'No te cambiaste de app, pero los mensajes siguen llegando: ahora te pide fotos "solo para él". Te sientes incómodo/a y no sabes cómo cortar.',m:'Poner un límite está bien, pero no tienes que manejarlo solo/a. Si algo te incomoda, cuéntaselo a un adulto de confianza.'},
+    x1:{end:'bad',h:'Caíste en la trampa',t:'En la otra app, "Dani" empezó a pedirte fotos y a decirte que si contabas algo te meterías en problemas. Así funciona el grooming: primero confianza, después secreto, después presión.',m:'Si alguien te hace sentir culpable por pedir ayuda, quien está haciendo algo malo es esa persona, no tú. Siempre puedes contarlo, aunque ya hayas respondido.'}
+  }
+},
+{
+  id:'s2', from:'7°B 🔥', ini:'7B', av:'#12a37a', src:'Grupo · 28 miembros', short:'Grupo de clase', theme:'Ciberacoso · testigos', group:true,
+  start:'a',
+  nodes:{
+    a:{msgs:[
+        {s:'them',n:'Marco',t:'JAJAJA miren lo que hice con la foto de Sofi'},
+        {s:'card',h:'<div class="post" style="background:#8f95ab">[foto de Sofi editada con orejas de cerdo]</div><b>"La reina del recreo 🐷"</b>'},
+        {s:'them',n:'Vale',t:'😂😂😂'},
+        {s:'them',n:'Leo',t:'pásenlo al otro grupo jaja'}],
+      q:'Todo el grupo se está riendo.',
+      opts:[
+        {t:'Reacciono con 😂 y lo reenvío al grupo de fútbol.',go:'b'},
+        {t:'No digo nada. No es mi problema.',go:'m1'},
+        {t:'Escribo "esto no da risa", le escribo a Sofi en privado y le aviso a la profe.',go:'g1'}]},
+    b:{msgs:[
+        {s:'sys',t:'Dos días después…'},
+        {s:'them',n:'Leo',t:'el meme ya lo tienen en todo el cole jaja'},
+        {s:'them',n:'Vale',t:'dicen que Sofi no quiso venir hoy'}],
+      q:'El meme se hizo viral y Sofi no fue a clases.',
+      opts:[
+        {t:'Borro lo que reenvié, le pido disculpas a Sofi y le cuento a la profe.',go:'m2'},
+        {t:'Ya qué, todos lo mandaron. Sigo como si nada.',go:'x1'}]},
+    g1:{end:'good',h:'¡Rompiste la cadena!',t:'Después de tu mensaje, otros dos compañeros dijeron lo mismo y Marco borró la foto. Sofi te respondió "gracias, pensé que nadie me iba a defender". La profe habló con el grupo.',m:'Quien mira también decide. Cuando un testigo dice "esto no está bien", el acoso pierde fuerza.'},
+    m1:{end:'mid',h:'El silencio también cuenta',t:'No reenviaste nada, pero el meme siguió circulando. Sofi vio que nadie dijo nada y pensó que todos estaban de acuerdo.',m:'Quedarse callado/a parece neutral, pero para la víctima se siente como estar sola. Apoyarla en privado o avisar a un adulto ya hace la diferencia.'},
+    m2:{end:'mid',h:'Reparar también vale',t:'Sofi aceptó tus disculpas, aunque le costó. La profe valoró que dieras la cara y el grupo empezó a hablar de lo que pasó.',m:'Equivocarse no te hace mala persona; lo importante es reparar el daño. Pero lo que reenvías en internet ya no se puede "desreenviar".'},
+    x1:{end:'bad',h:'Parte del problema',t:'Sofi faltó toda la semana y su familia presentó una queja. El colegio revisó los chats: tu nombre aparecía reenviando el meme.',m:'Reenviar una burla es participar en el acoso. Detrás de cada meme hay una persona real que sufre.'}
+  }
+},
+{
+  id:'s3', from:'Soporte_BlockQuest ✔', ini:'BQ', av:'#f08a24', src:'Chat del juego BlockQuest', short:'¡Gemas gratis!', theme:'Phishing · robo de cuenta',
+  start:'a',
+  nodes:{
+    a:{msgs:[
+        {s:'them',n:'Soporte_BlockQuest ✔',t:'🎉 ¡FELICIDADES! Ganaste 5.000 gemas gratis.'},
+        {s:'them',n:'Soporte_BlockQuest ✔',t:'Reclámalas en los próximos 10 minutos con tu usuario y contraseña aquí: blockqu3st-premios.net'},
+        {s:'them',n:'Soporte_BlockQuest ✔',t:'⏰ Si no lo haces, el premio se pierde.'}],
+      q:'¡5.000 gemas! Pero hay que apurarse.',
+      opts:[
+        {t:'Entro rapidísimo y pongo mi usuario y contraseña.',go:'b'},
+        {t:'Le pregunto a mi primo si a él también le llegó.',go:'c'},
+        {t:'Reviso el enlace: "blockqu3st" está mal escrito. No entro y lo reporto.',go:'g1'}]},
+    b:{msgs:[
+        {s:'sys',t:'⚠️ Se cerró tu sesión. Tu contraseña fue cambiada.'},
+        {s:'sys',t:'Tus amigos están recibiendo desde TU cuenta el mismo enlace…'}],
+      q:'Te robaron la cuenta.',
+      opts:[
+        {t:'Le cuento a un adulto, recuperamos la cuenta, cambiamos contraseñas y aviso a mis amigos.',go:'m1'},
+        {t:'Me da vergüenza. No le digo a nadie y me hago otra cuenta.',go:'x1'}]},
+    c:{msgs:[
+        {s:'sys',t:'Le escribiste a tu primo Andrés'},
+        {s:'them',n:'Primo Andrés',t:'sí me llegó, ¡ni lo abras! a un amigo le robaron la cuenta así'},
+        {s:'them',n:'Primo Andrés',t:'el soporte de verdad nunca te pide la contraseña'}],
+      q:'Tu primo te advierte.',
+      opts:[
+        {t:'Le hago caso: borro el mensaje y reporto la cuenta falsa.',go:'g2'},
+        {t:'Igual pruebo, ¿qué es lo peor que puede pasar?',go:'b'}]},
+    g1:{end:'good',h:'¡Detective digital!',t:'Viste las pistas: una letra cambiada en la dirección, apuro y un premio demasiado bueno. Tu cuenta sigue a salvo.',m:'Si te apuran y te ofrecen algo demasiado bueno, desconfía. Nadie legítimo te pide tu contraseña.'},
+    g2:{end:'good',h:'Preguntar te salvó',t:'Gracias a tu primo, no caíste. Además, al reportar ayudaste a que otros jugadores no cayeran.',m:'Preguntar antes de hacer clic es de valientes. Tu contraseña es como la llave de tu casa: no se le da a nadie.'},
+    m1:{end:'mid',h:'Recuperaste el control',t:'Con ayuda de tu papá recuperaron la cuenta desde el correo, activaron la verificación en dos pasos y avisaste a tus amigos para que no abrieran el enlace.',m:'Caer en una trampa le pasa a cualquiera. Lo importante es actuar rápido y pedir ayuda: la vergüenza ayuda al estafador, no a ti.'},
+    x1:{end:'bad',h:'El estafador siguió',t:'Desde tu cuenta robada engañaron a tres amigos más y usaron la tarjeta de un papá que estaba guardada en el juego.',m:'Callar un robo de cuenta hace que el daño crezca. Contarlo a tiempo te protege a ti y a tus amigos.'}
+  }
+},
+{
+  id:'s4', from:'Tu historia', ini:'＋', av:'#6a4cf5', src:'Crear historia · visible para todos', short:'Mi historia', theme:'Sobreexposición · datos personales',
+  start:'a',
+  nodes:{
+    a:{msgs:[
+        {s:'sys',t:'Vista previa de tu historia (pública)'},
+        {s:'card',h:'<div class="post" style="background:#6a4cf5">🤳 Selfie frente a tu casa</div><ul><li>Se ve el <b>número de la casa</b> y el nombre de la calle</li><li>Llevas el <b>uniforme con el escudo</b> del colegio</li><li>📍 Ubicación activada</li><li>Texto: <b>"Solos en casa todo el finde 🎉"</b></li></ul>'}],
+      q:'Estás por publicar la historia.',
+      opts:[
+        {t:'La publico así, ¡quedó buenísima!',go:'b'},
+        {t:'Le quito la ubicación, pero dejo lo demás.',go:'m1'},
+        {t:'Uso otra foto sin casa ni uniforme, quito ubicación y texto, y la comparto solo con amigos cercanos.',go:'g1'}]},
+    b:{msgs:[
+        {s:'sys',t:'Nuevo comentario en tu historia'},
+        {s:'them',n:'usuario_8842',t:'qué linda casa 😏 ¿así que solos todo el finde?'},
+        {s:'them',n:'usuario_8842',t:'¿a qué hora salen del cole el lunes?'}],
+      q:'Un desconocido comenta tu historia.',
+      opts:[
+        {t:'Le respondo la hora, no pasa nada.',go:'x1'},
+        {t:'Borro la historia, bloqueo al usuario y le cuento a mis papás.',go:'m2'}]},
+    g1:{end:'good',h:'¡Privacidad nivel experto!',t:'Tu historia se ve igual de divertida y nadie puede saber dónde vives, a qué colegio vas ni cuándo estás solo/a.',m:'Antes de publicar, mira el fondo: casa, uniforme, ubicación y horarios dicen más de ti de lo que crees.'},
+    m1:{end:'mid',h:'Casi…',t:'Sin ubicación, pero con el número de la casa, el escudo del colegio y el "solos en casa", cualquiera puede deducir dónde estás.',m:'La ubicación no es el único dato: una foto también "habla". Revisa todo lo que aparece antes de publicar.'},
+    m2:{end:'mid',h:'Bien reaccionado',t:'Tus papás revisaron contigo la configuración y pusieron la cuenta en privado. Lo que pasó te asustó, pero lo resolviste acompañado/a.',m:'Si algo que publicaste atrae a alguien raro, bórralo, bloquea y cuéntalo. Pedir ayuda es la mejor respuesta.'},
+    x1:{end:'bad',h:'Demasiada información',t:'El lunes un auto desconocido estuvo estacionado frente al colegio a la hora de salida. Un guarda lo notó, pero tu familia tuvo que denunciar y cambiar rutinas.',m:'Nunca compartas con desconocidos dónde estás, a qué hora sales o cuándo estás solo/a. Esos datos te pertenecen.'}
+  }
+},
+{
+  id:'s5', from:'Mateo', ini:'M', av:'#2f7ff0', src:'Mensaje directo · mejor amigo', short:'¿Me prestas tu clave?', theme:'Contraseñas · suplantación',
+  start:'a',
+  nodes:{
+    a:{msgs:[
+        {s:'them',n:'Mateo',t:'brooo pásame tu contraseña del juego'},
+        {s:'them',n:'Mateo',t:'te subo de nivel mientras duermes, somos mejores amigos 🤝'}],
+      q:'Tu mejor amigo te pide la contraseña.',
+      opts:[
+        {t:'Se la doy, es mi mejor amigo.',go:'b'},
+        {t:'Le digo que las contraseñas no se comparten, pero que jugamos juntos mañana.',go:'g1'},
+        {t:'Se la doy y mañana la cambio.',go:'m1'}]},
+    b:{msgs:[
+        {s:'sys',t:'Tres semanas después se pelean por una tontería…'},
+        {s:'sys',t:'⚠️ Desde tu cuenta se publicaron mensajes feos sobre otros compañeros'},
+        {s:'them',n:'Profe Laura',t:'¿Por qué escribiste esas cosas en el grupo?'}],
+      q:'Todos creen que fuiste tú.',
+      opts:[
+        {t:'Explico lo que pasó, cambio la contraseña con ayuda de un adulto y borro lo publicado.',go:'m2'},
+        {t:'Me quedo callado/a, total ya nadie me va a creer.',go:'x1'}]},
+    g1:{end:'good',h:'¡Amistad y seguridad!',t:'Mateo se quejó un poquito, pero al día siguiente jugaron juntos y la pasaron genial. Tu cuenta sigue siendo solo tuya.',m:'Ser buen amigo no significa compartir contraseñas. Tu clave es solo tuya (y de tus papás o tutores).'},
+    m1:{end:'mid',h:'Riesgo innecesario',t:'Te acordaste de cambiarla, pero esa noche Mateo vio tus mensajes privados y se los mostró a otros "de broma".',m:'Aunque sea por un rato, quien tiene tu contraseña puede ver y hacer todo como si fuera tú.'},
+    m2:{end:'mid',h:'Diste la cara',t:'Te costó, pero explicaste todo. La profe y tus papás te ayudaron a recuperar la cuenta y aclarar la situación.',m:'Si alguien usa tu cuenta para hacer daño, cuéntalo cuanto antes: se llama suplantación de identidad y no es tu culpa.'},
+    x1:{end:'bad',h:'Castigado/a por algo que no hiciste',t:'Te suspendieron del grupo y varios compañeros dejaron de hablarte. Mateo siguió usando tu cuenta.',m:'Quedarse callado/a deja que otro use tu nombre. Siempre hay un adulto que puede ayudarte a aclararlo.'}
+  }
+},
+{
+  id:'s6', from:'desconocido_00', ini:'?', av:'#555b6e', src:'Solicitud de mensaje · no te sigue', short:'Una amenaza', theme:'Extorsión en línea',
+  start:'a',
+  nodes:{
+    a:{msgs:[
+        {s:'them',n:'desconocido_00',t:'tengo capturas de lo que le escribiste a tu amiga sobre la profe y tu grupo'},
+        {s:'them',n:'desconocido_00',t:'si no me mandas 3 tarjetas de regalo de $20, las publico mañana en el grupo del cole'},
+        {s:'them',n:'desconocido_00',t:'y si le cuentas a alguien, peor para ti 😈'}],
+      q:'Te están amenazando.',
+      opts:[
+        {t:'Le pago para que se acabe rápido.',go:'b'},
+        {t:'Borro todo el chat y no le cuento a nadie.',go:'m1'},
+        {t:'No respondo, saco capturas, lo bloqueo y le cuento a un adulto de confianza.',go:'g1'}]},
+    b:{msgs:[
+        {s:'sys',t:'Mandaste las tarjetas…'},
+        {s:'them',n:'desconocido_00',t:'gracias 😏 ahora quiero 5 más'},
+        {s:'them',n:'desconocido_00',t:'ya sabes lo que pasa si no'}],
+      q:'Pagaste y ahora pide más.',
+      opts:[
+        {t:'Paro aquí: guardo las pruebas y se lo cuento a mi mamá.',go:'m2'},
+        {t:'Le saco plata a mi mamá sin decirle para pagarle otra vez.',go:'x1'}]},
+    g1:{end:'good',h:'¡No te dejaste intimidar!',t:'Tu papá revisó las capturas contigo y denunciaron. Sin respuesta, el extorsionador desapareció. Y aunque algo se publicara, tenías quien te respaldara.',m:'Un chantaje nunca es tu culpa. No pagues, no respondas, guarda pruebas y pide ayuda: denunciar es tu derecho.'},
+    m1:{end:'mid',h:'Te quedaste solo/a con el miedo',t:'Borraste todo, pero al día siguiente te escribió desde otra cuenta. Ahora no tienes pruebas para denunciar y pasas las noches preocupado/a.',m:'Las capturas son tu escudo: no borres las pruebas. Y no cargues el miedo en silencio.'},
+    m2:{end:'mid',h:'Nunca es tarde',t:'Tu mamá te abrazó y te dijo que no estaba enojada contigo, sino con quien te amenazó. Juntos denunciaron con todas las pruebas.',m:'Pagar no detiene a un extorsionador: casi siempre pide más. Pedir ayuda sí lo detiene.'},
+    x1:{end:'bad',h:'La amenaza creció',t:'Pagaste otra vez y volvió a pedir más. Te sientes cada vez más atrapado/a, triste y culpable.',m:'Cuanto más callas, más poder le das a quien te amenaza. Hay personas listas para ayudarte sin juzgarte.'}
+  }
+},
+{
+  id:'s7', from:'Pregúntame', ini:'A', av:'#1d1f2b', src:'Preguntas anónimas · 6 nuevas', short:'Mensajes anónimos', theme:'Ciberacoso directo',
+  start:'a',
+  nodes:{
+    a:{msgs:[
+        {s:'sys',t:'Tienes 6 preguntas anónimas nuevas'},
+        {s:'them',n:'Anónimo',t:'nadie te quiere en el grupo'},
+        {s:'them',n:'Anónimo',t:'¿por qué no te cambias de cole? sería mejor para todos'},
+        {s:'them',n:'Anónimo',t:'todos se ríen de ti cuando no estás'}],
+      q:'Esto te llega todos los días.',
+      opts:[
+        {t:'Les respondo con insultos peores.',go:'b'},
+        {t:'Borro la app, me encierro en mi cuarto y no le cuento a nadie.',go:'m1'},
+        {t:'Guardo capturas, desactivo los anónimos y hablo con alguien de confianza.',go:'g1'}]},
+    b:{msgs:[
+        {s:'sys',t:'Tus respuestas se hicieron públicas…'},
+        {s:'them',n:'Anónimo',t:'jajaja miren cómo se pone'},
+        {s:'sys',t:'Ahora te llegan más mensajes que antes'}],
+      q:'Responder empeoró las cosas.',
+      opts:[
+        {t:'Dejo de responder, guardo pruebas y le cuento a mi orientadora.',go:'m2'},
+        {t:'Sigo peleando, no me voy a dejar.',go:'x1'}]},
+    g1:{end:'good',h:'Te cuidaste',t:'Hablaste con tu hermana mayor y con la orientadora del colegio. Con las capturas lograron identificar a quienes escribían y el colegio intervino. Ya no te sientes solo/a.',m:'Lo que dicen los acosadores habla de ellos, no de ti. Pedir ayuda no es ser débil: es protegerte.'},
+    m1:{end:'mid',h:'Lejos del acoso, pero solo/a',t:'Dejaste de ver los mensajes, pero seguías triste y sin ganas de ir al colegio. Nadie sabía lo que te pasaba, así que nadie podía ayudarte.',m:'Alejarse de lo que te hace daño está bien, pero no te aísles. Contarlo a alguien de confianza alivia mucho.'},
+    m2:{end:'mid',h:'Cambiaste de estrategia',t:'Al dejar de responder, los mensajes bajaron. La orientadora habló con tu familia y te acompañaron.',m:'Responder con insultos le da al acosador lo que busca. Guardar pruebas y pedir ayuda funciona mejor.'},
+    x1:{end:'bad',h:'Un círculo sin salida',t:'La pelea creció, ahora también te acusan de acosar a otros y te sientes peor que al inicio.',m:'La violencia no se apaga con más violencia. No tienes que enfrentarlo solo/a: hay adultos y líneas de ayuda para ti.'}
+  }
+}
+];
+const SCORE={good:3,mid:2,bad:1};
+const LABEL={good:'DECISIÓN SEGURA',mid:'PUEDE MEJORAR',bad:'SITUACIÓN DE RIESGO'};
+const MARK={good:'✓',mid:'!',bad:'✕'};
+const COLORS=['#6a4cf5','#e0457b','#12a37a','#f08a24','#2f7ff0'];
+const ICO={
+  home:'<svg class="i" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
+  send:'<svg class="i" viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>',
+  shield:'<svg class="i" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
+  search:'<svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  back:'<svg class="i" viewBox="0 0 24 24"><path d="M15 18 9 12l6-6"/></svg>',
+  x:'<svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>'
+};
+
+/* =================== ESTADO =================== */
+let player='', myColor=COLORS[0], results={}, current=null, runId=0, lastPlayed=null;
+const $=s=>document.querySelector(s);
+const app=$('#app'), screenEl=$('#screen');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const avatar=(s,cls='')=>`<span class="av ${cls}" style="background:${s.av}">${s.ini}</span>`;
+const preview=s=>{const ms=s.nodes[s.start].msgs;return (ms.find(m=>m.s==='them')||ms.find(m=>m.t)).t};
+const nextOpen=except=>SC.find(x=>!results[x.id]&&x.id!==except);
+
+/* =================== TECLADO Y BRAZOS =================== */
+const kb=$('#kb');
+['1234567890','QWERTYUIOP','ASDFGHJKLÑ','ZXCVBNM,.'].forEach(r=>{
+  const d=document.createElement('div');d.className='krow';
+  [...r].forEach(c=>{const k=document.createElement('div');k.className='key';k.textContent=c;k.dataset.k=c;d.appendChild(k)});
+  kb.appendChild(d)});
+(()=>{const d=document.createElement('div');d.className='krow';
+  d.innerHTML='<div class="key w2">Ctrl</div><div class="key">Alt</div><div class="key w6" data-k=" "></div><div class="key">Alt</div><div class="key w2" data-k="ENTER">↵</div>';kb.appendChild(d)})();
+const keys=[...document.querySelectorAll('.key')];
+let side=0;
+function tap(n=1){
+  for(let i=0;i<n;i++) setTimeout(()=>{
+    const k=keys[Math.floor(Math.random()*keys.length)];
+    const arm=(side++%2)?$('#armR'):$('#armL');
+    k.classList.add('on');arm.classList.add('tap');
+    setTimeout(()=>{k.classList.remove('on');arm.classList.remove('tap')},110);
+  },i*120);
+}
+document.addEventListener('keydown',e=>{
+  const k=keys.find(x=>x.dataset.k===e.key.toUpperCase());
+  if(k){k.classList.add('on');setTimeout(()=>k.classList.remove('on'),120)}
+  if(e.target.tagName==='INPUT') return;
+  const pri=document.querySelector('.overlay .btn.pri');
+  if(pri && e.key==='Enter'){pri.click();return}
+  const opt=document.querySelector(`.opt[data-i="${e.key}"]`);
+  if(opt && !pri) opt.click();
+});
+
+/* =================== UTILIDADES DE PANTALLA =================== */
+function tick(){$('#clock').textContent=new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})}
+setInterval(tick,20000);tick();
+const setURL=p=>$('#url').innerHTML='🔒 <b>conecta.social</b>/'+p;
+new ResizeObserver(()=>{
+  app.classList.toggle('narrow',screenEl.clientWidth<720);
+  app.classList.toggle('short',screenEl.clientHeight<470);
+}).observe(screenEl);
+
+function pctNow(){const pts=Object.values(results).reduce((a,r)=>a+SCORE[r.end],0);return Math.round(pts/(SC.length*3)*100)}
+function updateShield(){
+  const f=$('#fill'); if(!f) return;
+  const p=pctNow(); f.style.width=p+'%'; $('#pct').textContent=p+'%';
+  const left=SC.length-Object.keys(results).length;
+  $('#cnt').textContent=left||''; $('#count').textContent=`${SC.length-left} de ${SC.length} abiertos`;
+}
+function setView(v){
+  app.dataset.view=v;
+  document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('on',
+    (v==='home'&&b.dataset.nav==='home')||(v==='chat'&&b.dataset.nav==='msgs')||(v==='results'&&b.dataset.nav==='shield')));
+}
+
+/* =================== INICIO DE SESIÓN =================== */
+function renderLogin(){
+  app.dataset.view='login'; setURL('entrar');
+  app.innerHTML=`<div class="login">
+    <div class="lbrand">
+      <div class="logo"><span class="lg">c</span>conecta</div>
+      <h1>¿Qué harías?</h1>
+      <p>Una red social de práctica donde tus decisiones cambian la historia. 7 situaciones, muchos caminos y ningún juicio.</p>
+      <div class="teaser">
+        <div class="tb"><small>dani.skater12</small>holaa 👋 ¿de qué cole sos?</div>
+        <div class="tb"><small>Soporte_BlockQuest</small>🎉 ¡Ganaste 5.000 gemas gratis!</div>
+        <div class="tb"><small>Mateo</small>pásame tu contraseña 🤝</div>
+      </div>
+    </div>
+    <form class="lform" id="lg">
+      <h2>Crea tu perfil</h2>
+      <label for="nick">Apodo</label>
+      <input id="nick" maxlength="16" placeholder="ej. TiburónAzul" autocomplete="off">
+      <label>Color de tu avatar</label>
+      <div class="colors">${COLORS.map((c,i)=>`<button type="button" class="cdot${i===0?' on':''}" data-c="${c}" style="background:${c}" aria-label="color ${i+1}"></button>`).join('')}</div>
+      <div class="tip">💡 Usa un apodo, no tu nombre real: en internet tu nombre también es un dato personal.</div>
+      <button class="btn" type="submit">Entrar a conecta</button>
+    </form></div>`;
+  const inp=$('#nick');
+  inp.addEventListener('input',()=>tap(1));
+  app.querySelectorAll('.cdot').forEach(b=>b.onclick=()=>{app.querySelectorAll('.cdot').forEach(x=>x.classList.remove('on'));b.classList.add('on');myColor=b.dataset.c;tap(1)});
+  $('#lg').addEventListener('submit',e=>{
+    e.preventDefault(); player=(inp.value.trim()||'Jugador/a').slice(0,16); tap(3);
+    renderShell(); renderHome();
+  });
+}
+
+/* =================== ESTRUCTURA DE LA RED SOCIAL =================== */
+function renderShell(){
+  app.innerHTML=`<header class="nav">
+      <div class="logo"><span class="lg">c</span>conecta</div>
+      <div class="search">${ICO.search}Buscar en conecta</div>
+      <div class="sp"></div>
+      <button class="navbtn" data-nav="home" title="Inicio">${ICO.home}</button>
+      <button class="navbtn" data-nav="msgs" title="Mensajes">${ICO.send}<span class="cnt" id="cnt"></span></button>
+      <button class="navbtn" data-nav="shield" title="Mi escudo digital">${ICO.shield}</button>
+      <div class="shieldpill" title="Escudo digital">${ICO.shield}<span class="bar"><i id="fill"></i></span><span id="pct">0%</span></div>
+      <div class="me"><span class="av" style="background:${myColor}">${esc(player[0].toUpperCase())}</span><span class="nm">${esc(player)}</span></div>
+    </header>
+    <div class="body">
+      <aside class="side">
+        <div class="sidehead"><b>Mensajes</b><span id="count"></span></div>
+        <div class="mini">Hola, ${esc(player)}. Abre cada mensaje y decide <b>qué harías</b>.</div>
+        <div class="list" id="list"></div>
+      </aside>
+      <main class="main" id="main"></main>
+    </div>`;
+  app.querySelectorAll('.navbtn').forEach(b=>b.onclick=()=>{
+    tap(1);
+    if(b.dataset.nav==='home') renderHome();
+    else if(b.dataset.nav==='shield') renderResults();
+    else { if(app.classList.contains('narrow')) renderHome(); else openScenario(nextOpen()||SC[0]); }
+  });
+  updateShield();
+}
+
+function renderList(){
+  $('#list').innerHTML=SC.map(s=>{const r=results[s.id];return `
+    <button class="item${current===s.id?' on':''}${r?'':' new'}" data-id="${s.id}">
+      <span class="ring${r?' seen':''}">${avatar(s)}</span>
+      <span class="txt"><span class="nm">${esc(s.from)}</span><span class="pv">${esc(preview(s))}</span></span>
+      ${r?`<span class="res ${r.end}">${MARK[r.end]}</span>`:'<span class="dot"></span>'}
+    </button>`}).join('');
+  $('#list').querySelectorAll('.item').forEach(b=>b.onclick=()=>{tap(2);openScenario(SC.find(s=>s.id===b.dataset.id))});
+  updateShield();
+}
+
+/* =================== INICIO =================== */
+function renderHome(){
+  runId++; current=null; setView('home'); setURL('inicio'); renderList();
+  const done=Object.keys(results).length, nx=nextOpen();
+  $('#main').innerHTML=`<div class="home"><div class="home-in">
+    <div>
+      <div class="kicker">Hola, ${esc(player)} · ${done} de ${SC.length} situaciones</div>
+      <h1>¿Qué harías?</h1>
+      <p class="lead">Te llegaron mensajes, publicaciones y alertas. Ábrelos, decide qué harías y descubre a dónde te lleva cada decisión.</p>
+    </div>
+    <div class="stories">${SC.map(s=>{const r=results[s.id];return `
+      <button class="story" data-id="${s.id}">
+        <span class="ring${r?' seen':''}">${avatar(s)}</span>
+        ${r?`<span class="res ${r.end}">${MARK[r.end]}</span>`:''}
+        <span class="l">${esc(s.short)}</span>
+      </button>`}).join('')}</div>
+    <div class="steps">
+      <div class="step"><span class="n">1</span><span><b>Abre un mensaje</b>Cada uno es una situación real de internet.</span></div>
+      <div class="step"><span class="n">2</span><span><b>Decide qué harías</b>Haz clic o usa las teclas 1, 2 y 3.</span></div>
+      <div class="step"><span class="n">3</span><span><b>Descubre la moraleja</b>Cada camino termina distinto. Puedes probar otros.</span></div>
+    </div>
+    <div class="actions">
+      ${nx?`<button class="btn" id="go">${done?'Seguir jugando':'Empezar'} →</button>`:''}
+      <button class="btn sec" id="sh">Ver mi escudo digital</button>
+    </div>
+  </div></div>`;
+  $('#main').querySelectorAll('.story').forEach(b=>b.onclick=()=>{tap(2);openScenario(SC.find(s=>s.id===b.dataset.id))});
+  if(nx) $('#go').onclick=()=>{tap(2);openScenario(nx)};
+  $('#sh').onclick=()=>{tap(1);renderResults()};
+}
+
+/* =================== CHAT DE UN ESCENARIO =================== */
+function openScenario(s){
+  current=s.id; const my=++runId;
+  setView('chat'); setURL('mensajes/'+s.id); renderList();
+  $('#main').innerHTML=`
+    <div class="chathead">
+      <button class="iconbtn back" id="back" title="Volver">${ICO.back}</button>
+      ${avatar(s)}
+      <div class="who"><b>${esc(s.from)}</b><small id="status">${esc(s.src)}</small></div>
+      <span class="sp"></span>
+      <span class="chip">Tema: ${esc(s.theme)}</span>
+      <button class="iconbtn" id="close" title="Cerrar">${ICO.x}</button>
+    </div>
+    <div class="thread" id="thread"></div>
+    <div id="dec"></div>`;
+  $('#close').onclick=$('#back').onclick=()=>{tap(1);renderHome()};
+  runNode(s,s.start,my);
+}
+
+function addMsg(s,m){
+  const th=$('#thread'); if(!th) return;
+  const d=document.createElement('div');
+  if(m.s==='card'){d.className='msg card';d.innerHTML=m.h}
+  else if(m.s==='choice'){d.className='msg choice';d.innerHTML=`<span class="who2">Tu decisión</span>${esc(m.t)}`}
+  else{
+    const lbl=m.n&&(s.group||m.n!==s.from)?`<span class="who2">${esc(m.n)}</span>`:'';
+    d.className='msg '+m.s; d.innerHTML=lbl+esc(m.t);
+  }
+  th.appendChild(d); th.scrollTop=th.scrollHeight;
+}
+
+async function runNode(s,id,my){
+  const node=s.nodes[id];
+  $('#dec').innerHTML='';
+  if(node.end) return showOutcome(s,node);
+  for(const m of node.msgs){
+    if(m.s==='them'){
+      const th=$('#thread'), st=$('#status');
+      const t=document.createElement('div');t.className='typer';t.innerHTML='<span></span><span></span><span></span>';
+      th.appendChild(t); th.scrollTop=th.scrollHeight;
+      st.textContent=(s.group?m.n+' está ':'')+'escribiendo…'; st.classList.add('typing');
+      await wait(Math.min(1300,450+m.t.length*13));
+      if(my!==runId) return;
+      t.remove(); st.textContent=s.src; st.classList.remove('typing');
+    } else { await wait(420); if(my!==runId) return; }
+    addMsg(s,m); tap(2);
+  }
+  await wait(250); if(my!==runId) return;
+  $('#dec').innerHTML=`<div class="decide">
+      <div class="q"><span class="tag">¿QUÉ HARÍAS?</span>${esc(node.q)}</div>
+      <div class="opts">${node.opts.map((o,i)=>`<button class="opt" data-i="${i+1}"><span class="k">${i+1}</span><span>${esc(o.t)}</span></button>`).join('')}</div>
+    </div>`;
+  requestAnimationFrame(()=>{const th=$('#thread'); if(th) th.scrollTop=th.scrollHeight});
+  let chosen=false;
+  $('#dec').querySelectorAll('.opt').forEach((b,i)=>b.onclick=()=>{
+    if(chosen) return; chosen=true; tap(5);
+    $('#dec').innerHTML='';
+    addMsg(s,{s:'choice',t:node.opts[i].t});
+    setTimeout(()=>{ if(my===runId) runNode(s,node.opts[i].go,my) },450);
+  });
+}
+
+function showOutcome(s,node){
+  results[s.id]={end:node.end,moral:node.m,h:node.h}; lastPlayed=s.id;
+  renderList(); tap(3);
+  const nx=nextOpen(s.id);
+  const ov=document.createElement('div'); ov.className='overlay';
+  ov.innerHTML=`<div class="ocard ${node.end}">
+      <span class="badge">${MARK[node.end]} ${LABEL[node.end]}</span>
+      <h3>${esc(node.h)}</h3>
+      <p>${esc(node.t)}</p>
+      <div class="moral"><b>Moraleja</b>${esc(node.m)}</div>
+      <div class="actions">
+        <button class="btn pri" id="o1">${nx?'Siguiente mensaje →':'Ver mi escudo digital →'}</button>
+        <button class="btn sec" id="o2">↺ Probar otro camino</button>
+        <button class="btn ghost" id="o3">Inicio</button>
+      </div>
+    </div>`;
+  $('#main').appendChild(ov);
+  $('#o1').onclick=()=>{tap(2); nx?openScenario(nx):renderResults()};
+  $('#o2').onclick=()=>{tap(2);openScenario(s)};
+  $('#o3').onclick=()=>{tap(1);renderHome()};
+}
+
+/* =================== ESCUDO DIGITAL (RESULTADOS) =================== */
+function renderResults(){
+  runId++; current=null; setView('results'); setURL('mi-escudo'); renderList();
+  const done=Object.keys(results).length, pct=pctNow();
+  const lvl=pct>=85?'Guardián/a digital 🛡️':pct>=60?'Navegante atento/a 🧭':pct>=35?'Aprendiz en camino 🌱':done?'¡Sigue practicando! 💪':'Todavía no empiezas';
+  $('#main').innerHTML=`<div class="results">
+    <div class="rleft">
+      <div class="scorecard">
+        <small>Tu escudo digital</small>
+        <div class="big">${pct}%</div>
+        <div class="lvl">${lvl}</div>
+        <div class="bar"><i style="width:${pct}%"></i></div>
+        <small>${done} de ${SC.length} situaciones completadas</small>
+      </div>
+      <div class="helpbox">
+        <h4>Si algo así te pasa, no estás solo/a</h4>
+        <ul>
+          <li>Habla con un <b>adulto de confianza</b>: familia, docente u orientador/a.</li>
+          <li><b>PANI · Línea 1147</b> (gratuita) · WhatsApp <b>8989-1147</b></li>
+          <li><b>Emergencias: 9-1-1</b></li>
+          <li><b>OIJ confidencial: 800-8000-645</b></li>
+        </ul>
+        <div class="note">Guarda capturas y no borres las pruebas. Lo que te pasó no es tu culpa.</div>
+      </div>
+    </div>
+    <div class="rlist">
+      <div class="rtop"><span class="rhead">Tus moralejas</span><button class="btn sec" id="again">↺ Jugar de nuevo</button></div>
+      <div class="rtiles">${SC.map((s,i)=>{const r=results[s.id];return `
+        <button class="rtile" data-id="${s.id}">${avatar(s)}<span class="tt">${i+1}. ${esc(s.short)}</span>
+        <span class="res ${r?r.end:'none'}">${r?MARK[r.end]:''}</span></button>`}).join('')}</div>
+      <div class="rdetail" id="rdet"></div>
+    </div>
+  </div>`;
+  const show=id=>{
+    const s=SC.find(x=>x.id===id), r=results[id], i=SC.indexOf(s);
+    app.querySelectorAll('.rtile').forEach(t=>t.classList.toggle('on',t.dataset.id===id));
+    $('#rdet').innerHTML=r?`<div class="t">${i+1}. ${esc(s.short)} <span class="lab ${r.end}">${LABEL[r.end]}</span></div><div class="m">💡 ${esc(r.moral)}</div>`
+      :`<div class="t">${i+1}. ${esc(s.short)}</div><div class="m" style="color:var(--muted)">Todavía no abriste esta situación.</div><button class="btn" id="opn">Abrir ahora →</button>`;
+    if(!r) $('#opn').onclick=()=>{tap(2);openScenario(s)};
+  };
+  app.querySelectorAll('.rtile').forEach(t=>t.onclick=()=>{tap(1);show(t.dataset.id)});
+  show(lastPlayed||SC[0].id);
+  $('#again').onclick=()=>{tap(3);results={};lastPlayed=null;renderHome()};
+}
+
+renderLogin();
+</script>
+</body>
+</html>
